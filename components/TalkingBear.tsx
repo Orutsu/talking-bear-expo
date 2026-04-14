@@ -12,8 +12,6 @@ export default function TalkingBear({ state }: Props) {
   const { riveViewRef, setHybridRef } = useRive();
   const { width, height } = useWindowDimensions();
 
-  console.log("state", state);
-
   useEffect(() => {
     if (riveViewRef) {
       try {
