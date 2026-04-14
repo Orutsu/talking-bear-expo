@@ -1,50 +1,102 @@
-# Welcome to your Expo app 👋
+# 📱 Talking Bear
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## Overview
 
-## Get started
+This is a voice interaction screen built with **Expo React Native + Rive animation**, inspired by Talking Tom behavior.
 
-1. Install dependencies
+The app automatically listens to user speech, records it, and plays it back with a modified pitch after silence detection.
 
-   ```bash
-   npm install
-   ```
+---
 
-2. Start the app
+## 🧠 How it works
 
-   ```bash
-   npx expo start
-   ```
+- App starts in idle state
+- When user starts speaking → app enters listening mode
+- Voice activity is detected using microphone metering (no external APIs)
+- Recording continues while speech is detected
+- After ~1 second of silence → recording stops automatically
+- Recorded audio is played back with increased playback rate (pitch effect)
+- After playback → app returns to idle state and repeats the cycle
 
-In the output, you'll find options to open the app in a
+---
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## ⚙️ Key decisions
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+### 1. Voice Activity Detection (VAD)
+I used raw audio metering instead of external speech-to-text services to keep the solution fully offline and low-latency.
 
-## Get a fresh project
+Threshold-based detection with silence debounce (1s) ensures stable segmentation of speech without cutting words.
 
-When you're ready, run:
+---
 
+### 2. State management
+I implemented a simple state machine:
+
+- `idle`
+- `listening`
+- `playing`
+
+This state drives both audio logic and Rive animation inputs.
+
+---
+
+### 3. Audio handling
+I used `expo-av` for both recording and playback.
+
+To simulate “Talking Tom” style voice:
+- playback speed is increased using `setRateAsync`
+- slight offset correction is applied to remove silence before speech
+
+---
+
+### 4. Race condition protection
+Since recording and playback overlap in async flows, I used refs as guards (`isRecording`, `isPlaying`) to prevent overlapping states and duplicated audio cycles.
+
+---
+
+### 5. Animation sync
+Rive animation is controlled via boolean inputs:
+- `Hear` → active during listening
+- `Talk` → active during playback
+
+---
+
+## ⚠️ Known limitations
+
+Due to time constraints and native dependency issues with iOS build (Swift/Xcode + Rive runtime mismatch), the iOS simulator was not fully tested.
+
+However, core logic (VAD, recording flow, playback cycle, state transitions) was verified and works as expected in runtime environment.
+
+---
+
+## 🚀 How to run
+
+### 1. Install dependencies
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+### 2. Start Expo project
+```bash
+npx expo start
+```
 
-## Learn more
+### 3. Run on iOS (if environment is ready)
+```bash
+npx expo run:ios
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+### 4. Run on Android
+```bash
+npx expo run:android
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+---
 
-## Join the community
+## 🧠 Summary
 
-Join our community of developers creating universal apps.
+The goal was to build a fully automatic voice-driven interaction loop without any UI controls.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The system is fully event-driven and works as a continuous cycle:
+**speech → record → silence → playback → idle**
+
